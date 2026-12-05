@@ -16,7 +16,7 @@ from typing import Optional
 import typer
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
-from aet import plan_parser, plan_validate  # noqa: E402
+from aet import plan_parser, plan_validate, prd_review  # noqa: E402
 from aet.backends.factory import (  # noqa: E402
     QueueOutsideRepositoryError,
     create_backend,
@@ -221,6 +221,50 @@ def validate(
         plans = []
     args = argparse.Namespace(plans=plans)
     rc = cmd_validate(args)
+    raise typer.Exit(rc)
+
+
+@app.command("review-prd")
+def review_prd(
+    prd_path: str = typer.Argument(
+        ...,
+        help="Path to the PRD file to review.",
+    ),
+    provider: Optional[str] = typer.Option(
+        None,
+        "--provider",
+        help="Reviewer CLI provider override (e.g. claude).",
+    ),
+    focus: Optional[str] = typer.Option(
+        None,
+        "--focus",
+        help="Specific focus questions or areas for the review.",
+    ),
+    model: Optional[str] = typer.Option(
+        None,
+        "--model",
+        help="Reviewer model override (defaults to reviewer CLI default).",
+    ),
+    timeout: int = typer.Option(
+        prd_review.DEFAULT_TIMEOUT,
+        "--timeout",
+        help="Timeout in seconds for review execution.",
+    ),
+    if_configured: bool = typer.Option(
+        False,
+        "--if-configured",
+        help="Exit 0 silently if no reviewer is configured, and fail open on errors.",
+    ),
+) -> None:
+    """Run an optional read-only second-opinion review of a PRD."""
+    rc = prd_review.run_prd_review(
+        prd_path=Path(prd_path),
+        provider=provider,
+        focus=focus,
+        model=model,
+        timeout=timeout,
+        if_configured=if_configured,
+    )
     raise typer.Exit(rc)
 
 

@@ -45,7 +45,7 @@ _MODULES = {
     "aet.cli.next": {"callback": True},
     "aet.cli.orchestrator": {"callback": True},
     "aet.cli.panel": {"callback": True},
-    "aet.cli.plan": {"commands": ["validate"]},
+    "aet.cli.plan": {"commands": ["validate", "review-prd"]},
     "aet.cli.plans": {"commands": ["lint"]},
     "aet.cli.reconcile": {"callback": True},
     "aet.cli.release_prep": {"callback": True},

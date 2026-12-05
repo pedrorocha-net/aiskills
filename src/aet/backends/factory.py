@@ -11,6 +11,7 @@ from typing import Any
 from aet import user_paths
 from aet.backends.base import SHADOW_POSTURE, SHARED_POSTURE
 from aet.backends.git_refs_backend import GitRefsBackend
+from aet.cli_adapter import ADAPTERS
 from aet.project_id import derive_config_slug, resolve_repo_root
 
 DEFAULT_CONFIG_PATH = ".agents/aet-config.json"
@@ -69,7 +70,7 @@ INTEGRATION_MODES = frozenset({"pr-per-task", "single-pr"})
 
 # Personal AI provider/model keys (allowed in ~/.aet/config.json and ~/.aet/{slug}/config.json,
 # forbidden in committed .agents/aet-config.json).
-AI_CONFIG_KEYS = frozenset({"provider", "models"})
+AI_CONFIG_KEYS = frozenset({"provider", "models", "prd_reviewer"})
 LEGAL_MODEL_TIER_KEYS = frozenset({"fast", "frontier"})
 
 # Legal top-level keys for an AET config file. Removed keys (e.g. task_backend)
@@ -88,6 +89,7 @@ LEGAL_CONFIG_KEYS = frozenset({
     "validation_timeout",
     "provider",
     "models",
+    "prd_reviewer",
 })
 
 DEFAULT_VALIDATION_TIMEOUT: int = 600
@@ -428,14 +430,38 @@ def resolve_ai_config(
     provider_source: str | None = None
     models: dict[str, str | None] = {"fast": None, "frontier": None}
     models_source: dict[str, str] = {}
+    prd_reviewer: str | None = None
+    prd_reviewer_disabled: bool = False
+    prd_reviewer_source: str | None = None
 
     def _merge_layer(raw: dict[str, Any], source_label: str) -> None:
-        nonlocal provider, provider_source
+        nonlocal provider, provider_source, prd_reviewer, prd_reviewer_disabled, prd_reviewer_source
         if "provider" in raw and raw["provider"] is not None:
             if not isinstance(raw["provider"], str) or not raw["provider"].strip():
                 raise ValueError("Config key 'provider' must be a non-empty string.")
             provider = raw["provider"].strip()
             provider_source = source_label
+        if "prd_reviewer" in raw and raw["prd_reviewer"] is not None:
+            raw_reviewer = raw["prd_reviewer"]
+            if not isinstance(raw_reviewer, str) or not raw_reviewer.strip():
+                raise ValueError("Config key 'prd_reviewer' must be a non-empty string.")
+            trimmed_rev = raw_reviewer.strip()
+            legal_reviewers = {
+                name for name, a in ADAPTERS.items() if a.readonly_review_argv is not None
+            } | {"none"}
+            if trimmed_rev not in legal_reviewers:
+                raise ValueError(
+                    f"Invalid prd_reviewer '{trimmed_rev}'. "
+                    f"Choose one of: {', '.join(sorted(legal_reviewers))}."
+                )
+            if trimmed_rev == "none":
+                prd_reviewer = None
+                prd_reviewer_disabled = True
+                prd_reviewer_source = source_label
+            else:
+                prd_reviewer = trimmed_rev
+                prd_reviewer_disabled = False
+                prd_reviewer_source = source_label
         if "models" in raw and raw["models"] is not None:
             raw_models = raw["models"]
             if not isinstance(raw_models, dict):
@@ -484,6 +510,9 @@ def resolve_ai_config(
         "provider_source": provider_source,
         "models": models,
         "models_source": models_source,
+        "prd_reviewer": prd_reviewer,
+        "prd_reviewer_disabled": prd_reviewer_disabled,
+        "prd_reviewer_source": prd_reviewer_source,
     }
 
 

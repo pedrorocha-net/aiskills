@@ -30,6 +30,7 @@ TRACKED_PATHS = {
     ".agents/doc-rules.yaml",
     ".agents/learnings.jsonl",
     ".agents/review-policy.json",
+    ".agents/templates/",
     ".agents/verify/",
     ".agents/workflows/",
 }

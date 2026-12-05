@@ -514,6 +514,15 @@ def setup_verify(
                     typer.echo(f"  models.{tier}: {tier_model} ({tier_src})")
                 else:
                     typer.echo(f"  models.{tier}: not configured")
+            prd_reviewer = ai_cfg.get("prd_reviewer")
+            prd_reviewer_disabled = ai_cfg.get("prd_reviewer_disabled", False)
+            prd_reviewer_source = ai_cfg.get("prd_reviewer_source")
+            if prd_reviewer:
+                typer.echo(f"  prd_reviewer: {prd_reviewer} ({prd_reviewer_source})")
+            elif prd_reviewer_disabled:
+                typer.echo(f"  prd_reviewer: disabled ({prd_reviewer_source})")
+            else:
+                typer.echo("  prd_reviewer: not configured (optional)")
         except Exception as exc:
             typer.echo(f"  ⚠ could not resolve AI config: {exc}", err=True)
         try:

@@ -25,6 +25,7 @@ class TestCLIAdapter(unittest.TestCase):
         self.assertEqual(adapter.prompt_flag, "-p")
         self.assertIsNone(adapter.workdir_flag)
         self.assertIsNone(adapter.headless_flag)
+        self.assertIsNone(adapter.readonly_review_argv)
 
     def test_kimi_build_cmd_no_headless_flag(self):
         """kimi rejects combining -p/--prompt with --yolo; use -p alone."""
@@ -40,6 +41,10 @@ class TestCLIAdapter(unittest.TestCase):
         self.assertEqual(adapter.prompt_flag, "-p")
         self.assertIsNone(adapter.workdir_flag)
         self.assertEqual(adapter.headless_flag, "--dangerously-skip-permissions")
+        self.assertEqual(
+            adapter.readonly_review_argv,
+            ("-p", "--no-session-persistence", "--tools", "Read,Grep,Glob", "--strict-mcp-config"),
+        )
 
     def test_agy_adapter(self):
         """R-1: Antigravity is a first-class adapter alongside kimi and claude."""
@@ -52,6 +57,7 @@ class TestCLIAdapter(unittest.TestCase):
         self.assertEqual(adapter.usage_mode, "json-stream")
         self.assertEqual(adapter.stall_timeout, 7200.0)
         self.assertEqual(adapter.wall_backstop, 7200.0)
+        self.assertIsNone(adapter.readonly_review_argv)
 
     def test_agy_build_cmd_requests_the_json_stream(self):
         """R-2: the terminal ``result`` event carries both the usage block and
@@ -219,6 +225,7 @@ class TestCLIAdapter(unittest.TestCase):
         adapter = resolve_cli_adapter("kimi")
         self.assertEqual(adapter.stall_timeout, 7200.0)
         self.assertEqual(adapter.wall_backstop, 7200.0)
+        self.assertIsNone(adapter.readonly_review_argv)
 
     def test_claude_stall_timeout_covers_a_whole_silent_session(self):
         """An adapter that emits nothing until exit has no sub-session silence

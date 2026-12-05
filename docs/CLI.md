@@ -400,6 +400,7 @@ Plan-quality commands.
 
 ### Subcommands
 
+- `review-prd`: Run an optional read-only second-opinion review of a PRD.
 - `validate`: Validate plan files for intake quality.
 
 ## `aet plan validate`
@@ -409,6 +410,19 @@ Validate plan files for intake quality.
 ### Options
 
 - `plans` *str* — Plan files or directories to validate (default: docs/plans/*.md)
+
+## `aet plan review-prd`
+
+Run an optional read-only second-opinion review of a PRD.
+
+### Options
+
+- `prd_path` *str* — Path to the PRD file to review. (required)
+- `--provider` *str* — Reviewer CLI provider override (e.g. claude).
+- `--focus` *str* — Specific focus questions or areas for the review.
+- `--model` *str* — Reviewer model override (defaults to reviewer CLI default).
+- `--timeout` *int* — Timeout in seconds for review execution. (default: `180`)
+- `--if-configured` *boolean* — Exit 0 silently if no reviewer is configured, and fail open on errors. (default: `False`)
 
 ## `aet plans`
 
@@ -713,6 +727,7 @@ Configure the AET project config.
 - `--provider` *str* — Set the default AI CLI provider (agy, claude, kimi).
 - `--fast-model` *str* — Set the fast tier AI model.
 - `--frontier-model` *str* — Set the frontier tier AI model.
+- `--prd-reviewer` *str* — Set the PRD second-opinion reviewer CLI (e.g. claude, or none).
 - `--non-interactive` *boolean* — Fail if a required value is missing instead of prompting. (default: `False`)
 - `--migrate` *boolean* — Rename legacy .agents/aet-work.json to .agents/aet-config.json. (default: `False`)
 - `--guided` *boolean* — Run the two-question guided setup flow (scope + integration mode). (default: `False`)

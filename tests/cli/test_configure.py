@@ -296,6 +296,37 @@ class TestConfigureWriter(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIsNone(self._read_global_config())
 
+    def test_prd_reviewer_defaults_to_global_scope(self):
+        """--prd-reviewer defaults to global scope and writes to ~/.aet/config.json."""
+        rc = self._run(["--prd-reviewer", "claude"])
+        self.assertEqual(rc, 0)
+        config = self._read_global_config()
+        self.assertIsNotNone(config)
+        self.assertEqual(config["prd_reviewer"], "claude")
+        self.assertIsNone(self._read_project_config())
+        self.assertIsNone(self._read_user_config())
+
+    def test_prd_reviewer_user_scope(self):
+        """--prd-reviewer with --scope user writes to ~/.aet/{slug}/config.json."""
+        rc = self._run(["--scope", "user", "--prd-reviewer", "none"])
+        self.assertEqual(rc, 0)
+        config = self._read_user_config()
+        self.assertIsNotNone(config)
+        self.assertEqual(config["prd_reviewer"], "none")
+        self.assertIsNone(self._read_global_config())
+
+    def test_prd_reviewer_rejected_for_project_scope(self):
+        """--prd-reviewer is rejected when --scope project is passed."""
+        rc = self._run(["--scope", "project", "--prd-reviewer", "claude"])
+        self.assertEqual(rc, 1)
+        self.assertIsNone(self._read_project_config())
+
+    def test_invalid_prd_reviewer_rejected(self):
+        """A reviewer without readonly_review_argv is rejected with exit code 1."""
+        rc = self._run(["--global", "--prd-reviewer", "agy"])
+        self.assertEqual(rc, 1)
+        self.assertIsNone(self._read_global_config())
+
 
 if __name__ == "__main__":
     unittest.main()

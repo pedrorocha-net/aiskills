@@ -619,7 +619,11 @@ class TestContextCommand(unittest.TestCase):
                     self.assertEqual(result.exit_code, 0, result.output + result.stderr)
                     fixture_path = fixtures_dir / f"{harness.replace('-', '_')}_envelope.json"
                     expected = fixture_path.read_text(encoding="utf-8")
-                    self.assertEqual(result.output, expected)
+                    # git log %cI may format UTC as Z or +00:00 depending on git version
+                    normalized_output = result.output.replace(
+                        "2026-08-05T12:00:00Z", "2026-08-05T12:00:00+00:00"
+                    )
+                    self.assertEqual(normalized_output, expected)
 
     def test_context_learnings_tolerates_legacy_date_field(self):
         """Learnings entries with legacy ``date`` field are selected correctly."""

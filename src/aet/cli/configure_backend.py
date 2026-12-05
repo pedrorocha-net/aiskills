@@ -218,6 +218,7 @@ def _validate_options(
     provider: str | None = None,
     fast_model: str | None = None,
     frontier_model: str | None = None,
+    prd_reviewer: str | None = None,
 ) -> str | None:
     """Reject values the resolver would reject, naming legal values."""
     if integration_mode is not None and integration_mode not in INTEGRATION_MODES:
@@ -234,6 +235,15 @@ def _validate_options(
         return "fast_model must be a non-empty string."
     if frontier_model is not None and not frontier_model.strip():
         return "frontier_model must be a non-empty string."
+    if prd_reviewer is not None:
+        legal_reviewers = {
+            name for name, a in ADAPTERS.items() if a.readonly_review_argv is not None
+        } | {"none"}
+        if prd_reviewer.strip() not in legal_reviewers:
+            return (
+                f"Invalid prd_reviewer '{prd_reviewer}'. "
+                f"Choose one of: {', '.join(sorted(legal_reviewers))}."
+            )
     err = _validate_command_string("validate_command", validate_command)
     if err:
         return err
@@ -252,6 +262,7 @@ def _build_updates(
     provider: str | None = None,
     fast_model: str | None = None,
     frontier_model: str | None = None,
+    prd_reviewer: str | None = None,
 ) -> dict:
     """Build the merge-style config updates for the keys explicitly provided."""
     updates: dict = {}
@@ -273,6 +284,9 @@ def _build_updates(
 
     if provider is not None:
         updates["provider"] = provider.strip()
+
+    if prd_reviewer is not None:
+        updates["prd_reviewer"] = prd_reviewer.strip()
 
     model_updates: dict[str, str] = {}
     if fast_model is not None:
@@ -428,9 +442,12 @@ def _run(
     provider: str | None = None,
     fast_model: str | None = None,
     frontier_model: str | None = None,
+    prd_reviewer: str | None = None,
 ) -> int:
     project_root = Path.cwd()
-    has_ai_flags = any(v is not None for v in (provider, fast_model, frontier_model))
+    has_ai_flags = any(
+        v is not None for v in (provider, fast_model, frontier_model, prd_reviewer)
+    )
 
     if migrate:
         return _migrate_config(project_root)
@@ -469,6 +486,7 @@ def _run(
         provider=provider,
         fast_model=fast_model,
         frontier_model=frontier_model,
+        prd_reviewer=prd_reviewer,
     )
     if validation_error is not None:
         print(f"Error: {validation_error}", file=sys.stderr)
@@ -498,6 +516,7 @@ def _run(
         provider=provider,
         fast_model=fast_model,
         frontier_model=frontier_model,
+        prd_reviewer=prd_reviewer,
     )
 
     if not updates:
@@ -579,6 +598,11 @@ def configure(
         "--frontier-model",
         help="Set the frontier tier AI model.",
     ),
+    prd_reviewer: str | None = typer.Option(
+        None,
+        "--prd-reviewer",
+        help="Set the PRD second-opinion reviewer CLI (e.g. claude, or none).",
+    ),
     non_interactive: bool = typer.Option(
         False,
         "--non-interactive",
@@ -616,6 +640,7 @@ def configure(
         provider=provider,
         fast_model=fast_model,
         frontier_model=frontier_model,
+        prd_reviewer=prd_reviewer,
     )
     raise typer.Exit(rc)
 

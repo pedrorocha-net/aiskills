@@ -190,6 +190,42 @@ class TestSetupVerifyConfigProvenance(SetupVerifyTestCase):
         self.assertIn("integration_mode: pr-per-task (default)", out)
         self.assertIn("integration_branch: main (trunk)", out)
         self.assertIn("trunk: main (fallback)", out)
+        self.assertIn("prd_reviewer: not configured (optional)", out)
+
+    def test_reports_prd_reviewer_configured(self):
+        repo = Path(self.tmp.name) / "repo"
+        repo.mkdir()
+        self._init_repo(repo)
+
+        home = Path(self.tmp.name) / "home"
+        home.mkdir()
+        global_cfg = home / ".aet" / "config.json"
+        global_cfg.parent.mkdir(parents=True, exist_ok=True)
+        global_cfg.write_text(json.dumps({"prd_reviewer": "claude"}), encoding="utf-8")
+
+        with patch.dict(os.environ, {"HOME": str(home)}):
+            rc, out, err = self._run_verify_in_repo(repo)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("prd_reviewer: claude (config (global))", out)
+
+    def test_reports_prd_reviewer_disabled(self):
+        from aet.project_id import derive_config_slug
+
+        repo = Path(self.tmp.name) / "repo"
+        repo.mkdir()
+        self._init_repo(repo)
+
+        home = Path(self.tmp.name) / "home"
+        home.mkdir()
+        slug = derive_config_slug(repo)
+        user_cfg = home / ".aet" / slug / "config.json"
+        user_cfg.parent.mkdir(parents=True, exist_ok=True)
+        user_cfg.write_text(json.dumps({"prd_reviewer": "none"}), encoding="utf-8")
+
+        with patch.dict(os.environ, {"HOME": str(home)}):
+            rc, out, err = self._run_verify_in_repo(repo)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("prd_reviewer: disabled (config (user))", out)
 
     def test_finds_project_config_when_package_root_differs_from_repo_root(self):
         """When aet is installed in a venv, config is still resolved from cwd repo."""

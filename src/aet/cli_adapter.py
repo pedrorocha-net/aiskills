@@ -54,6 +54,7 @@ class CLIAdapter:
     wall_backstop: float = 7200.0
     model_flag: str | None = "--model"
     effort_flag: str | None = None
+    readonly_review_argv: tuple[str, ...] | None = None
 
     def build_cmd(
         self,
@@ -144,6 +145,13 @@ ADAPTERS: dict[str, CLIAdapter] = {
         # stall timeout is the same uniform backstop for every adapter.
         stall_timeout=7200.0,
         wall_backstop=7200.0,
+        readonly_review_argv=(
+            "-p",
+            "--no-session-persistence",
+            "--tools",
+            "Read,Grep,Glob",
+            "--strict-mcp-config",
+        ),
     ),
     "agy": CLIAdapter(
         name="agy",
