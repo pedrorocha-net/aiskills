@@ -65,6 +65,35 @@ def _token_before(text: str, start: int) -> str | None:
     return match.group(1) if match else None
 
 
+def find_retired_occurrences_in_text(text: str, path: Path | str = "sample") -> list[str]:
+    occurrences = []
+
+    # `aet plan` not followed by `validate` or `review-prd`.
+    for match in re.finditer(r"\baet\s+plan\b", text):
+        end = match.end()
+        rest = text[end:]
+        # Whitespace + a valid subcommand disqualifies the occurrence.
+        if re.match(r"\s+(?:validate|review-prd)\b", rest):
+            continue
+        occurrences.append(f"{path}:{_line_no(text, match.start())}: {match.group()}")
+
+    # `aet review` not preceded by `gate`.
+    for match in re.finditer(r"\baet\s+review\b", text):
+        token = _token_before(text, match.start())
+        if token == "gate":
+            continue
+        occurrences.append(f"{path}:{_line_no(text, match.start())}: {match.group()}")
+
+    # `aet sync` not preceded by `queue`.
+    for match in re.finditer(r"\baet\s+sync\b", text):
+        token = _token_before(text, match.start())
+        if token == "queue":
+            continue
+        occurrences.append(f"{path}:{_line_no(text, match.start())}: {match.group()}")
+
+    return occurrences
+
+
 def _find_retired_occurrences() -> list[str]:
     occurrences = []
 
@@ -74,28 +103,7 @@ def _find_retired_occurrences() -> list[str]:
         except (UnicodeDecodeError, OSError):
             continue
 
-        # `aet plan` not followed by `validate`.
-        for match in re.finditer(r"\baet\s+plan\b", text):
-            end = match.end()
-            rest = text[end:]
-            # Whitespace + the word `validate` disqualifies the occurrence.
-            if re.match(r"\s+validate\b", rest):
-                continue
-            occurrences.append(f"{path}:{_line_no(text, match.start())}: {match.group()}")
-
-        # `aet review` not preceded by `gate`.
-        for match in re.finditer(r"\baet\s+review\b", text):
-            token = _token_before(text, match.start())
-            if token == "gate":
-                continue
-            occurrences.append(f"{path}:{_line_no(text, match.start())}: {match.group()}")
-
-        # `aet sync` not preceded by `queue`.
-        for match in re.finditer(r"\baet\s+sync\b", text):
-            token = _token_before(text, match.start())
-            if token == "queue":
-                continue
-            occurrences.append(f"{path}:{_line_no(text, match.start())}: {match.group()}")
+        occurrences.extend(find_retired_occurrences_in_text(text, path))
 
     return occurrences
 
@@ -115,6 +123,19 @@ class TestRetiredCliNames(unittest.TestCase):
                 "Retired CLI names found in source/docs/skills:\n"
                 + "\n".join(occurrences)
             )
+
+    def test_plan_subcommands_allowed(self):
+        """Valid plan subcommands (validate, review-prd) must be permitted."""
+        self.assertEqual(find_retired_occurrences_in_text("Run aet plan validate on plans/"), [])
+        self.assertEqual(
+            find_retired_occurrences_in_text("Run aet plan review-prd docs/prds/0001.md"), []
+        )
+
+    def test_bare_plan_detected(self):
+        """Bare aet plan without an allowed subcommand must be detected."""
+        occ = find_retired_occurrences_in_text("Run aet plan to create tickets")
+        self.assertEqual(len(occ), 1)
+        self.assertIn("aet plan", occ[0])
 
 
 if __name__ == "__main__":

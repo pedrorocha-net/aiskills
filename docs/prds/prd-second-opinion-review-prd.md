@@ -79,3 +79,8 @@ AET installations should optionally support automatic cross-provider review of a
 ## Open Questions
 
 None — all design questions resolved following the `claude-review` second-opinion critique.
+
+---
+
+*Stage: synced*
+*Next step: run `aet-ship`*
