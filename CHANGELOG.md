@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.26.0] — 2026-12-06
+
+### Added
+
+- **Optional cross-provider PRD second-opinion review (`aet plan review-prd`)** — runs an independent, read-only critique of a PRD using a configured alternate AI CLI (`claude`) before human approval, with `--provider`, `--focus`, `--model`, `--timeout`, and `--if-configured` fail-open mode, 32 KiB stdout cap, and a `git status --porcelain` mutation backstop (ADR-090).
+- **Verified read-only CLI mode (`CLIAdapter.readonly_review_argv`)** — defines enforceable read-only invocation flags per adapter (`claude` uses `-p --no-session-persistence --tools Read,Grep,Glob --strict-mcp-config`), keeping write-capable execution flags off reviewer sessions (ADR-090).
+- **`prd_reviewer` personal configuration and `aet setup verify` reporting** — `aet configure --prd-reviewer <claude|none>` (global by default, or per-project in `~/.aet/{slug}/config.json` / `AET_WORK_CONFIG`, forbidden in committed `.agents/aet-config.json`) configures the reviewer, and `aet setup verify` reports enabled, disabled (`none`), or unset state (ADR-090).
+
+### Changed
+
+- **Shift-left PRD review in `aet-plan` and `aet-pipeline-plan`** — `aet-plan` runs `aet plan review-prd <prd-path> --if-configured` after PRD creation and presents reviewer feedback verbatim to the user without auto-editing; `aet-pipeline-plan` places the review and human `HARD GATE` right after `create-prd`, before story breakdown and atomic plan generation (ADR-090).
+
+**Upgrading from 1.25.0:** run `aet update`. Second-opinion PRD review is opt-in and defaults to unset; run `aet configure --global --prd-reviewer claude` to enable it.
+
+---
+
 ## [1.25.0] — 2026-11-15
 
 ### Added

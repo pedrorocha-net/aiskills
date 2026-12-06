@@ -4,9 +4,9 @@ An integrated agentic engineering system. Skills are directories of instructions
 
 ---
 
-## Current Version: 1.25.0
+## Current Version: 1.26.0
 
-Last updated: 2026-11-15
+Last updated: 2026-12-06
 
 ---
 
@@ -16,9 +16,9 @@ Last updated: 2026-11-15
 
 Turn ideas into actionable, validated plans.
 
-- **aet-plan** — PRD creation with 4-digit zero-padded sequential numbering (`{seq}-{feature}-prd.md`), goal clarification, atomic `plan.md` generation, and a `validate` command that checks plans against structure, scope, dependency, and traceability rules. Requirement coverage counts the work already finished for the same PRD, so a plan is only asked to trace what nobody has delivered yet, and each result names how many plans it checked and against what.
+- **aet-plan** — PRD creation with 4-digit zero-padded sequential numbering (`{seq}-{feature}-prd.md`), goal clarification, optional cross-provider second-opinion PRD review (`aet plan review-prd`) before human approval, atomic `plan.md` generation, and a `validate` command that checks plans against structure, scope, dependency, and traceability rules. Requirement coverage counts the work already finished for the same PRD, so a plan is only asked to trace what nobody has delivered yet, and each result names how many plans it checked and against what.
 - **aet-plan upgrade planning** — Dependency and framework upgrades are planned through `aet-plan`'s upgrade-planning reference: breaking-change inventory with search evidence, risk ratings, and a critical-class plan with smoke before and after the bump.
-- **aet-pipeline-plan** — End-to-end planning pipeline that runs discovery, planning, and scope validation in sequence, routing newly authored plans directly through `docs/plans/active/`.
+- **aet-pipeline-plan** — End-to-end planning pipeline that runs discovery, PRD authoring with optional second-opinion review and human approval before story breakdown, planning, and scope validation in sequence, routing newly authored plans directly through `docs/plans/active/`.
 - **aet-validate-scope** — Stress-test plans against the existing domain model, terminology, and documented decisions.
 
 ### Execution Skills
@@ -50,7 +50,7 @@ Land code cleanly and document releases.
 
 Keep projects and the toolkit itself healthy.
 
-- **aet-setup** — Bootstrap or upgrade projects with best-practice documentation, AI guardrails, optional pre-push hook gates, global AI provider and model tier configuration (`aet configure --global`), `aet setup skills` with native auto-detection for Antigravity (`~/.gemini/config/skills`) alongside Claude, Kimi, and Cursor, and `aet setup verify` / `aet setup bootstrap` helpers for trunk resolution and required `.gitignore` entries. `verify` reports both directions of drift after an upgrade: an entry the toolkit needs that the file is missing, and an entry naming a file the toolkit no longer writes. It also prints the resolved AI provider and `fast` / `frontier` model tiers, lists the epic branches of the queue beside the resolved trunk, says whether the installed version is the newest release, and names any skill link left pointing at a skill that no longer exists. `aet setup skills` removes those links, so a retired skill disappears from the agent's skill list.
+- **aet-setup** — Bootstrap or upgrade projects with best-practice documentation, AI guardrails, optional pre-push hook gates, global AI provider, model tier, and optional PRD reviewer configuration (`aet configure --global`, `--prd-reviewer`), `aet setup skills` with native auto-detection for Antigravity (`~/.gemini/config/skills`) alongside Claude, Kimi, and Cursor, and `aet setup verify` / `aet setup bootstrap` helpers for trunk resolution and required `.gitignore` entries. `verify` reports both directions of drift after an upgrade: an entry the toolkit needs that the file is missing, and an entry naming a file the toolkit no longer writes. It also prints the resolved AI provider, `fast` / `frontier` model tiers, and `prd_reviewer` status, lists the epic branches of the queue beside the resolved trunk, says whether the installed version is the newest release, and names any skill link left pointing at a skill that no longer exists. `aet setup skills` removes those links, so a retired skill disappears from the agent's skill list.
 - **aet update** — Updates an installer-managed install, CLI and skills together, to the newest release in one command. `aet update --check` shows what would change first, `--tag` picks a specific release, and a failed update puts the previous version back. `aet --version` says when a newer release is out.
 - **aet-bug-report** — Structured bug investigation and fixing.
 - **aet-evolve** — System evolution through retrospectives and rule updates. Mines telemetry archives and narrative reports for cross-project patterns, and includes `aet-retro` for automated post-run review.
@@ -91,6 +91,14 @@ Carry context and lessons across runs.
 ---
 
 ## What's New
+
+### What's New in v1.26.0
+
+- **Optional second-opinion PRD reviews** — configure an alternate AI provider (`aet configure --global --prd-reviewer claude`) to automatically get an independent, read-only critique of every new PRD before you approve it.
+- **Guaranteed read-only safety** — PRD reviews run in strict read-only mode without session persistence or write permissions, and fail open if the reviewer CLI is unavailable so planning never stalls.
+- **Review PRDs before ticket breakdown** — `aet-pipeline-plan` now runs the second-opinion review and human approval gate right after PRD creation, avoiding wasted story and plan regeneration when requirements change.
+
+**Upgrading from 1.25.0:** run `aet update`. Second-opinion PRD review is opt-in; run `aet configure --global --prd-reviewer claude` to enable it.
 
 ### What's New in v1.25.0
 
